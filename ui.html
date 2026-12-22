@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup no HD</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f3;--card:#fff;--ink:#17211d;--dim:#5a6862;--line:#d9dfdc;--main:#14614a;--on:#fff;--soft:#e2eee9;--warn:#8a5200;--warnbg:#fdf0d9;--bad:#a52a22;--badbg:#fbe6e4}
+@media(prefers-color-scheme:dark){:root{--bg:#111715;--card:#1a2320;--ink:#e8efec;--dim:#9dada6;--line:#2f3b36;--main:#6fcfae;--on:#0c1f18;--soft:#21352e;--warn:#f0bd6a;--warnbg:#372a14;--bad:#f29a92;--badbg:#3d201d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+h1{font-size:26px;line-height:1.2;margin:0}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:0}
+header div{min-width:0}header p{overflow-wrap:anywhere}header button{flex:none}
+.dim{color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:16px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--main)}
+button:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--main);color:var(--on);border-color:var(--main)}
+button.big{width:100%;padding:14px;font-size:18px;margin-top:16px}
+button.chip{font-weight:500;font-size:14px;border-style:dashed;min-height:36px;padding:5px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ul{list-style:none;margin:12px 0;padding:0}
+#sources li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+#sources .p{flex:1;min-width:0;overflow-wrap:anywhere}
+.p b{display:block}
+.note{border-radius:8px;padding:12px 14px;margin-top:16px;background:var(--soft)}
+.note.avisos,.note.cancelado{background:var(--warnbg);color:var(--warn)}
+.note.erro{background:var(--badbg);color:var(--bad)}
+progress{width:100%;height:14px;accent-color:var(--main);margin:12px 0 6px}
+#cur{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nums{font-variant-numeric:tabular-nums}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+details li{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+dialog{width:min(600px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#dirs{height:min(320px,45vh);overflow:auto;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+#dirs button{display:block;width:100%;text-align:left;border:0;border-radius:0;font-weight:400;border-bottom:1px solid var(--line)}
+#dirs button:hover{background:var(--soft)}#dirs button:focus-visible{outline-offset:-3px}
+#dirs p{padding:12px}
+#here{overflow-wrap:anywhere;font-weight:600}
+.end{justify-content:flex-end}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Backup no HD</h1><p class="dim" id="disk">Abrindo…</p></div><button id="quit">Encerrar</button></header>
+<div class="note erro" id="gone" hidden></div>
+<div class="note avisos" id="internal" hidden>O programa está no disco do próprio computador, não no HD externo. Se este disco falhar, o backup se perde junto. Copie a pasta do programa para o HD e abra por lá.</div>
+<div id="app" hidden>
+<section class="card">
+<h2>Pastas para guardar</h2>
+<p class="dim">Do computador <span id="machine"></span></p>
+<ul id="sources"></ul>
+<div class="row" id="sug"></div>
+<div class="row" style="margin-top:12px"><button id="add">Escolher outra pasta…</button></div>
+<button class="main big" id="go">Fazer backup agora</button>
+<p class="dim" id="last" style="margin-top:10px"></p>
+</section>
+<section class="card" id="job" hidden aria-live="off">
+<h2 id="jt"></h2>
+<div id="run"><progress id="bar" max="1"></progress><p class="nums" id="prog"></p><p class="dim" id="cur"></p><button id="cancel" style="margin-top:12px">Interromper</button></div>
+<div id="done"><div class="note" id="res" role="status"></div>
+<details id="errs"><summary></summary><ul></ul></details>
+<div class="row" style="margin-top:12px"><button id="openjob">Abrir pasta</button></div></div>
+</section>
+<section class="card">
+<h2>Recuperar arquivos</h2>
+<p class="dim">Os arquivos ficam no HD em formato normal: dá para abrir a pasta e copiar o que quiser. Ou restaure uma pasta inteira; ela vai para uma pasta nova e não substitui nada no computador.</p>
+<div class="row" style="margin-top:14px"><button id="open">Abrir pasta do backup</button><button id="restore">Restaurar uma pasta…</button></div>
+</section>
+<section class="card">
+<h2>Atualizar programa</h2>
+<p class="dim">Versão <span id="ver"></span>. A atualização é baixada do GitHub e não mexe nos seus backups.</p>
+<p class="note" id="um" role="status" hidden></p>
+<div class="row" style="margin-top:14px"><button id="check">Procurar atualização</button><button class="main" id="update" hidden></button></div>
+</section>
+</div>
+</main>
+<dialog id="dlg" aria-labelledby="dt">
+<h2 id="dt"></h2><p class="dim" id="dd"></p>
+<div class="row" style="margin-top:12px"><button id="up">↑ Voltar</button><span id="here"></span></div>
+<div id="dirs"></div>
+<p class="note erro" id="de" hidden style="margin:0 0 12px"></p>
+<div class="row end"><button id="no">Cancelar</button><button class="main" id="yes"></button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id), token=new URLSearchParams(location.search).get('t');
+let st=null, closed=false, misses=0;
+async function api(op,body={}){
+  const r=await fetch('/api/'+op,{method:'POST',headers:{'X-Token':token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json(); if(!r.ok) throw new Error(j.error); return j;
+}
+const nf=new Intl.NumberFormat('pt-BR'), n=x=>nf.format(x);
+function size(b){const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return b.toLocaleString('pt-BR',{maximumFractionDigits:i?1:0})+' '+u[i]}
+function dur(s){s=Math.max(1,Math.round(s));return s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min'}
+const files=x=>n(x)+(x===1?' arquivo':' arquivos');
+const base=p=>p.split(/[\\/]/).filter(Boolean).pop()||p;
+function el(t,txt,on){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(on)e.onclick=on;return e}
+function warn(e){$('gone').textContent=e.message[0].toUpperCase()+e.message.slice(1)+'.';$('gone').hidden=false;scrollTo(0,0)}
+async function act(op,body){try{$('gone').hidden=true;await api(op,body)}catch(e){warn(e)}await poll()}
+let drawn='';
+function render(){
+  const s=st,j=s.job,busy=!!(j&&j.running);
+  $('app').hidden=false;$('internal').hidden=!s.internal;
+  $('disk').textContent=`${size(s.free)} livres de ${size(s.total)} · ${s.base}`;
+  $('machine').textContent=s.machine;$('ver').textContent=s.version;
+  const key=JSON.stringify([s.sources,s.suggestions,busy]);
+  if(key!==drawn){drawn=key;
+    $('sources').replaceChildren(...(s.sources.length?s.sources.map(x=>{
+      const li=el('li'),d=el('div');d.className='p';
+      d.append(el('b',base(x.path)),Object.assign(el('span',x.path+(x.ok?'':' (não encontrada agora)')),{className:'dim'}));
+      const b=el('button','Tirar',()=>act('remove',{path:x.path}));b.disabled=busy;b.setAttribute('aria-label','Tirar '+x.path+' da lista');li.append(d,b);return li}):[el('li','Nenhuma pasta escolhida ainda. Comece por uma das sugestões abaixo.')]));
+    $('sug').replaceChildren(...s.suggestions.map(p=>{const b=el('button','+ '+base(p),()=>act('add',{path:p}));b.className='chip';b.title=p;b.disabled=busy;return b}));
+  }
+  $('add').disabled=busy;$('go').disabled=busy||!s.sources.length;$('restore').disabled=busy||!s.hasBackup;$('quit').disabled=busy;
+  const l=s.last;
+  $('last').textContent=l?`Último backup: ${new Date(l.when).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'})}`+({ok:', concluído',avisos:', com falhas em alguns arquivos',cancelado:', interrompido',erro:', não terminou'}[l.status]||''):'Nenhum backup feito neste computador ainda.';
+  $('job').hidden=!j;document.title=busy?'Copiando… Backup no HD':'Backup no HD';
+  if(!j)return;
+  const t=j.stats,rest=j.kind==='restaurar';
+  $('run').hidden=!busy;$('done').hidden=busy;
+  if(busy){
+    const scan=j.phase==='analisando';
+    $('jt').textContent=scan?'Verificando o que mudou…':rest?'Restaurando…':'Copiando…';
+    if(scan)$('bar').removeAttribute('value');else $('bar').value=t.totalBytes?t.bytes/t.totalBytes:t.totalFiles?t.files/t.totalFiles:1;
+    $('prog').textContent=scan?`${files(t.totalFiles)} para copiar até agora (${size(t.totalBytes)})`:`${n(t.files)} de ${files(t.totalFiles)} · ${size(t.bytes)} de ${size(t.totalBytes)} · ${dur(j.seconds)}`;
+    $('cur').textContent=scan?'':j.current;
+  }else{
+    $('jt').textContent={ok:rest?'Restauração concluída':'Backup concluído',avisos:rest?'Restauração concluída, com falhas':'Backup concluído, com falhas',cancelado:'Interrompido',erro:'Não foi possível terminar'}[j.status];
+    const p=[];if(j.msg)p.push(j.msg[0].toUpperCase()+j.msg.slice(1).replace(/\.$/,'')+'.');
+    if(j.status==='ok'&&!t.copied&&!t.archived)p.push('Nada mudou desde a última vez; estava tudo em dia.');
+    else if(t.copied||j.status==='ok'||j.status==='avisos')p.push(`${files(t.copied)} ${t.copied===1?'copiado':'copiados'} em ${dur(j.seconds)}.`);
+    if(t.archived&&!rest)p.push(`${n(t.archived)} ${t.archived===1?'item antigo foi guardado':'itens antigos foram guardados'} em “Versoes anteriores”.`);
+    if(t.links)p.push(`${n(t.links)} ${t.links===1?'atalho de sistema não foi copiado':'atalhos de sistema não foram copiados'}.`);
+    if(t.errCount)p.push(`${files(t.errCount)} ou pastas com falha: veja a lista abaixo, feche os programas que os usam e rode de novo.`);
+    if((j.status==='ok'||j.status==='avisos')&&!rest)p.push('Para tirar o HD, clique em Encerrar e ejete o disco.');
+    if($('res').dataset.id!=j.id){$('res').dataset.id=j.id;$('res').className='note '+j.status;$('res').textContent=p.join(' ');
+      $('errs').hidden=!j.errors.length;$('errs').querySelector('summary').textContent=`Ver falhas (${n(t.errCount)})`;
+      $('errs').querySelector('ul').replaceChildren(...j.errors.map(e=>el('li',e.path+': '+e.msg)),...(t.errCount>j.errors.length?[el('li','A lista completa está em dados/registros, no HD.')]:[]));}
+  }
+}
+let lost=false;
+async function poll(){if(closed)return;try{st=await api('state');misses=0;if(lost){lost=false;$('gone').hidden=true}render()}catch(e){if(++misses>2){lost=true;warn(new Error('O programa foi fechado ou o HD foi desconectado. Abra o programa de novo pelo HD'))}}}
+(async function loop(){await poll();if(!closed)setTimeout(loop,st&&st.job&&st.job.running?500:3000)})();
+
+function pick({title,desc,scope,ok}){return new Promise(res=>{
+  let cur=null;const d=$('dlg');$('dt').textContent=title;$('dd').textContent=desc;$('yes').textContent=ok;
+  async function go(path){try{
+    cur=await api('ls',{path,scope});$('de').hidden=true;
+    $('here').textContent=cur.root?'Backups':cur.path?(scope?cur.path.slice(st.base.length+1):cur.path):'Computador';
+    $('up').disabled=cur.parent==null;$('yes').disabled=!cur.path||!!cur.root;
+    $('dirs').replaceChildren(...cur.dirs.map(x=>el('button','📁 '+x.name,()=>go(x.path))),...(cur.files||!cur.dirs.length?[Object.assign(el('p',cur.files?files(cur.files)+' nesta pasta':'Pasta vazia'),{className:'dim'})]:[]));$('dirs').scrollTop=0;
+  }catch(e){$('de').textContent='Não foi possível abrir: '+e.message;$('de').hidden=false}}
+  $('up').onclick=()=>go(cur.parent);
+  const end=v=>{d.close();res(v)};
+  $('no').onclick=()=>end(null);$('yes').onclick=()=>end(cur.path);d.oncancel=()=>res(null);
+  $('dirs').replaceChildren();$('yes').disabled=true;d.showModal();go('');
+})}
+$('add').onclick=async()=>{const p=await pick({title:'Escolher pasta',desc:'Entre na pasta que quer guardar. As subpastas vão junto.',ok:'Guardar esta pasta'});if(p)act('add',{path:p})};
+$('restore').onclick=async()=>{
+  const p=await pick({title:'O que restaurar?',desc:'“Atual” tem a cópia mais recente. “Versoes anteriores” tem o que foi alterado ou apagado, por data.',scope:'backup',ok:'Restaurar esta pasta'});if(!p)return;
+  const to=await pick({title:'Restaurar para onde?',desc:'Será criada ali uma pasta nova chamada “Restaurado”, com a data.',ok:'Restaurar aqui'});if(to)act('restore',{path:p,to})};
+function um(t,bad){$('um').hidden=false;$('um').className='note'+(bad?' erro':'');$('um').textContent=t}
+async function upd(op,wait,done){const c=$('check'),u=$('update');c.disabled=u.disabled=true;um(wait);try{done((await api(op)).new)}catch(e){um(e.message[0].toUpperCase()+e.message.slice(1)+'.',true)}c.disabled=u.disabled=false}
+$('check').onclick=()=>upd('check','Procurando…',v=>{$('update').hidden=!v;$('update').textContent='Atualizar para '+v;um(v?`A versão ${v} está disponível.`:'Você já tem a versão mais recente.')});
+$('update').onclick=()=>upd('update','Baixando a atualização…',v=>{$('update').hidden=$('check').hidden=true;um(`Versão ${v} instalada. Clique em Encerrar e abra o programa de novo para usá-la.`)});
+$('go').onclick=()=>act('backup');$('cancel').onclick=()=>act('cancel');
+$('open').onclick=()=>act('open');$('openjob').onclick=()=>act('open',{scope:'job'});
+$('quit').onclick=async()=>{try{await api('quit');closed=true;$('app').hidden=$('internal').hidden=$('gone').hidden=$('quit').hidden=true;$('disk').textContent='Programa encerrado. Ejete o HD pelo sistema antes de desconectar o cabo. Pode fechar esta aba.'}catch(e){warn(e)}};
+</script>
+</body>
+</html>

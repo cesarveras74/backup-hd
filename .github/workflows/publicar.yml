@@ -1,0 +1,65 @@
+# Testa cada envio. Quando o número em VERSAO muda, publica a versão nova.
+name: Testar e publicar
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: publicar-${{ github.ref }}
+jobs:
+  testar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - run: go vet . && go test -v .
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./ferramentas/teste-script.ps1
+
+  publicar:
+    needs: testar
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      nova: ${{ steps.v.outputs.nova }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v=$(tr -d '[:space:]' < VERSAO)
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo nova=nao; else echo nova=sim; fi >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.nova == 'sim'
+        uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - if: steps.v.outputs.nova == 'sim'
+        run: ./ferramentas/montar.sh
+      - if: steps.v.outputs.nova == 'sim'
+        run: gh release create "v${{ steps.v.outputs.v }}" pacote/* --target "$GITHUB_SHA" --title "Backup no HD ${{ steps.v.outputs.v }}" --notes "Windows sem executável, baixe Backup-Script.zip. Com tela gráfica, baixe Backup-HD.zip."
+
+  conferir-atualizacao:
+    needs: publicar
+    if: needs.publicar.outputs.nova == 'sim'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - shell: pwsh
+        run: ./ferramentas/teste-atualizacao.ps1

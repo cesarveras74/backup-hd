@@ -1,0 +1,18 @@
+BACKUP NO HD - VERSÃO EM SCRIPT (WINDOWS)
+
+1. Copie esta pasta para o HD e dê dois cliques em Backup.bat.
+2. Tecle 1 e arraste para a janela a pasta que quer guardar. Repita para outras.
+3. Tecle 2 para fazer o backup. Espere aparecer "BACKUP CONCLUIDO SEM FALHAS".
+4. Tecle 0 para sair e ejete o HD.
+
+Opção 2: copia só o que mudou. Se você alterou um arquivo, a versão nova
+         SUBSTITUI a antiga no backup. O que você apagou no computador continua.
+Opção 3: faz uma cópia inteira em outra pasta, com a data. Ocupa mais espaço,
+         mas guarda os arquivos como estavam naquele dia.
+
+Opção 6: procura uma versão nova do programa no GitHub e pergunta antes de
+         trocar. Não mexe nos backups. A versão antiga fica guardada em
+         Backup-anterior.txt.
+
+Os arquivos ficam em Backups\<computador>. Para recuperar, copie de volta pelo
+Explorador de Arquivos. Eles não são criptografados.

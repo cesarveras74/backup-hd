@@ -1,0 +1,41 @@
+BACKUP NO HD
+
+COMO USAR
+1. Extraia o ZIP e copie a pasta "Backup" inteira para o HD externo.
+2. Abra a pasta no HD e dê dois cliques no programa do seu sistema:
+     Windows: Backup-Windows.exe
+     Mac:     Backup-Mac
+     Linux:   Backup-Linux
+3. A tela abre no navegador. Ela funciona só no seu computador, sem internet
+   (só a atualização do programa usa a internet).
+4. Escolha as pastas e clique em "Fazer backup agora".
+5. No fim, clique em "Encerrar" e ejete o HD antes de tirar o cabo.
+
+NA PRIMEIRA VEZ, O SISTEMA PODE BLOQUEAR
+O programa não tem assinatura digital paga, por isso aparece um aviso.
+  Windows: clique em "Mais informações" e depois em "Executar assim mesmo".
+  Mac: tente abrir uma vez; depois vá em Ajustes do Sistema > Privacidade e
+       Segurança e clique em "Abrir Mesmo Assim". Se o Mac pedir acesso às
+       pastas, permita.
+
+ONDE FICAM OS ARQUIVOS
+  Backups/<computador>/Atual                 a cópia mais recente
+  Backups/<computador>/Versoes anteriores    o que você alterou ou apagou, por data
+  dados/registros                            relatório de cada backup
+São arquivos normais: dá para abrir e copiar sem este programa.
+
+ATUALIZAR O PROGRAMA
+Clique em "Procurar atualização" no fim da tela. A versão nova vem do GitHub e
+não mexe nos seus backups.
+
+BOM SABER
+- Depois da primeira vez, só é copiado o que mudou.
+- O programa nunca apaga nada do backup. Se o HD encher, apague você mesmo as
+  datas mais antigas em "Versoes anteriores".
+- O backup não roda sozinho: é preciso ligar o HD e clicar no botão.
+- Os arquivos não são criptografados. Quem pegar o HD consegue ler.
+- Feche programas como Outlook e Word antes: arquivos em uso podem falhar. O
+  programa mostra a lista do que não conseguiu copiar.
+- Formato do HD: exFAT serve para Windows e Mac. FAT32 não aceita arquivos
+  maiores que 4 GB. O Mac não grava em discos NTFS.
+- Um HD só também pode falhar. Para o que for insubstituível, tenha outra cópia.

@@ -1,0 +1,10 @@
+# Nunca enviar dados pessoais nem arquivos gerados
+/Backups/
+/dados/
+/Registros/
+/script/Backups/
+/script/Registros/
+pastas-*.txt
+/pacote/
+*.exe
+*.zip
