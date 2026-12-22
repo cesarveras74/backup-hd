@@ -25,6 +25,8 @@ Set-Content "$o\a.txt" 'versao 2'; Remove-Item -LiteralPath "$o\sub 100%\ação.
 $s = Rodar @('2', '0')
 Conferir ((Get-Content "$atual\a.txt") -eq 'versao 2') 'atualizou o alterado'
 Conferir (Test-Path -LiteralPath "$atual\sub 100%\ação.txt") 'manteve o apagado'
-$f = [IO.File]::Open("$o\a.txt", 'Open', 'ReadWrite', 'None'); $f.WriteByte(65); $f.Flush()
+Set-Content "$o\a.txt" 'versao 3, com outro tamanho'
+$f = [IO.File]::Open("$o\a.txt", 'Open', 'ReadWrite', 'None')
 $s = Rodar @('2', '0'); $f.Close()
 Conferir ($s -match 'NAO esta completo') 'avisa arquivo em uso'
+Conferir ((Get-Content "$atual\a.txt") -eq 'versao 2') 'copia antiga continua inteira'
